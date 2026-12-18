@@ -23,6 +23,28 @@ Result<Appointment> Appointment::create(AppointmentId id, NationalId doctor, Nat
     return Appointment{id, std::move(doctor), std::move(patient), start, duration};
 }
 
+Result<Appointment> Appointment::restore(AppointmentId id, NationalId doctor, NationalId patient,
+                                         TimePoint start, std::chrono::minutes duration,
+                                         AppointmentStatus status, std::string_view visit_note) {
+    auto appointment = create(id, std::move(doctor), std::move(patient), start, duration);
+    if (!appointment) {
+        return appointment.error();
+    }
+    if (status != AppointmentStatus::Completed && !visit_note.empty()) {
+        return Error{ErrorCode::InvalidArgument, "only a completed appointment has a note"};
+    }
+    Result<void> transition;
+    if (status == AppointmentStatus::Cancelled) {
+        transition = appointment.value().cancel();
+    } else if (status == AppointmentStatus::Completed) {
+        transition = appointment.value().complete(visit_note);
+    }
+    if (!transition) {
+        return transition.error();
+    }
+    return appointment;
+}
+
 Result<void> Appointment::cancel() {
     if (status_ != AppointmentStatus::Scheduled) {
         return Error{ErrorCode::Conflict, "only a scheduled appointment can be cancelled"};

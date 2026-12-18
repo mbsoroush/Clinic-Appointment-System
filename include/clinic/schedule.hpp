@@ -26,6 +26,10 @@ public:
     Schedule(Schedule&&) noexcept = default;
     Schedule& operator=(Schedule&&) noexcept = default;
 
+    // Rebuilds a schedule from stored appointments, re-checking ids and every booking rule.
+    [[nodiscard]] static Result<Schedule> restore(std::vector<Appointment> appointments,
+                                                  WorkingHours hours = {});
+
     void add_rule(std::unique_ptr<BookingRule> rule);
 
     [[nodiscard]] Result<AppointmentId> book(const NationalId& doctor, const NationalId& patient,

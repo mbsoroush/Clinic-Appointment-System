@@ -19,6 +19,25 @@ Schedule::Schedule(WorkingHours hours) : hours_(hours) {
     rules_.push_back(std::make_unique<PatientAvailableRule>());
 }
 
+Result<Schedule> Schedule::restore(std::vector<Appointment> appointments, WorkingHours hours) {
+    Schedule schedule{hours};
+    for (auto& appointment : appointments) {
+        if (schedule.find(appointment.id()) != nullptr) {
+            return Error{ErrorCode::Conflict, "duplicate appointment id in stored data"};
+        }
+        if (appointment.occupies_slot()) {
+            for (const auto& rule : schedule.rules_) {
+                if (auto verdict = rule->check(appointment, schedule.appointments_); !verdict) {
+                    return verdict.error();
+                }
+            }
+        }
+        schedule.next_id_ = std::max(schedule.next_id_, appointment.id().value + 1);
+        schedule.appointments_.push_back(std::move(appointment));
+    }
+    return Result<Schedule>{std::move(schedule)};
+}
+
 void Schedule::add_rule(std::unique_ptr<BookingRule> rule) { rules_.push_back(std::move(rule)); }
 
 Result<AppointmentId> Schedule::book(const NationalId& doctor, const NationalId& patient,

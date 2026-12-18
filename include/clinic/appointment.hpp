@@ -33,6 +33,14 @@ public:
                                                     NationalId patient, TimePoint start,
                                                     std::chrono::minutes duration);
 
+    // Rebuilds a stored appointment by replaying its state machine, so loaded data is
+    // validated by exactly the same rules as new data.
+    [[nodiscard]] static Result<Appointment> restore(AppointmentId id, NationalId doctor,
+                                                     NationalId patient, TimePoint start,
+                                                     std::chrono::minutes duration,
+                                                     AppointmentStatus status,
+                                                     std::string_view visit_note);
+
     [[nodiscard]] AppointmentId id() const noexcept { return id_; }
     [[nodiscard]] const NationalId& doctor_id() const noexcept { return doctor_; }
     [[nodiscard]] const NationalId& patient_id() const noexcept { return patient_; }
