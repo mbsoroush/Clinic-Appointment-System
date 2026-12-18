@@ -1,0 +1,12 @@
+{
+    "cmake.cmakePath": "${workspaceFolder}/.venv/bin/cmake",
+    "cmake.configureOnOpen": true,
+    "cmake.buildDirectory": "${workspaceFolder}/build",
+    "C_Cpp.default.cppStandard": "c++20",
+    "C_Cpp.clang_format_path": "${workspaceFolder}/.venv/bin/clang-format",
+    "C_Cpp.clang_format_style": "file",
+    "editor.formatOnSave": true,
+    "[cpp]": {
+        "editor.defaultFormatter": "ms-vscode.cpptools"
+    }
+}
