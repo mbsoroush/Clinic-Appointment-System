@@ -15,6 +15,9 @@ struct ClinicData {
     std::vector<Appointment> appointments;
 };
 
+[[nodiscard]] const Patient* find_patient(const ClinicData& data, const NationalId& id) noexcept;
+[[nodiscard]] const Doctor* find_doctor(const ClinicData& data, const NationalId& id) noexcept;
+
 // Rejects duplicate ids and appointments that point at an unknown doctor or patient.
 [[nodiscard]] Result<void> check_integrity(const ClinicData& data);
 

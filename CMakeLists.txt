@@ -29,7 +29,10 @@ add_library(clinic_core
   src/schedule.cpp
   src/json_line.cpp
   src/repository.cpp
-  src/file_repository.cpp)
+  src/file_repository.cpp
+  src/format.cpp
+  src/report.cpp
+  src/cli.cpp)
 target_include_directories(clinic_core PUBLIC include)
 target_compile_definitions(clinic_core PRIVATE CLINIC_VERSION="${PROJECT_VERSION}")
 target_link_libraries(clinic_core PRIVATE clinic_warnings)

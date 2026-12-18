@@ -14,7 +14,9 @@ add_executable(clinic_tests
   person_test.cpp
   scheduling_test.cpp
   json_line_test.cpp
-  storage_test.cpp)
+  storage_test.cpp
+  report_test.cpp
+  cli_test.cpp)
 target_include_directories(clinic_tests PRIVATE ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(clinic_tests PRIVATE clinic_core clinic_warnings Catch2::Catch2WithMain)
 

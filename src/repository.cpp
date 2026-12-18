@@ -19,6 +19,16 @@ bool has_duplicate_ids(const std::vector<Person>& people) {
 
 }  // namespace
 
+const Patient* find_patient(const ClinicData& data, const NationalId& id) noexcept {
+    const auto it = std::ranges::find(data.patients, id, &Patient::id);
+    return it == data.patients.end() ? nullptr : &*it;
+}
+
+const Doctor* find_doctor(const ClinicData& data, const NationalId& id) noexcept {
+    const auto it = std::ranges::find(data.doctors, id, &Doctor::id);
+    return it == data.doctors.end() ? nullptr : &*it;
+}
+
 Result<void> check_integrity(const ClinicData& data) {
     if (has_duplicate_ids(data.patients)) {
         return Error{ErrorCode::Conflict, "two patients share the same national id"};
