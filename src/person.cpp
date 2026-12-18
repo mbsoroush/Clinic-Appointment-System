@@ -3,6 +3,8 @@
 #include <iomanip>
 #include <sstream>
 
+#include "text.hpp"
+
 namespace clinic {
 
 namespace {
@@ -10,16 +12,7 @@ namespace {
 constexpr std::size_t kMaxTextLength = 100;
 
 Result<std::string> clean_text(std::string_view text, std::string_view field) {
-    const auto first = text.find_first_not_of(" \t");
-    if (first == std::string_view::npos) {
-        return Error{ErrorCode::InvalidArgument, std::string{field} + " must not be empty"};
-    }
-    const auto last = text.find_last_not_of(" \t");
-    const auto trimmed = text.substr(first, last - first + 1);
-    if (trimmed.size() > kMaxTextLength) {
-        return Error{ErrorCode::InvalidArgument, std::string{field} + " is too long"};
-    }
-    return std::string{trimmed};
+    return detail::clean_text(text, field, kMaxTextLength);
 }
 
 }  // namespace

@@ -22,7 +22,11 @@ add_library(clinic_core
   src/version.cpp
   src/national_id.cpp
   src/phone_number.cpp
-  src/person.cpp)
+  src/text.cpp
+  src/person.cpp
+  src/appointment.cpp
+  src/booking_rule.cpp
+  src/schedule.cpp)
 target_include_directories(clinic_core PUBLIC include)
 target_compile_definitions(clinic_core PRIVATE CLINIC_VERSION="${PROJECT_VERSION}")
 target_link_libraries(clinic_core PRIVATE clinic_warnings)

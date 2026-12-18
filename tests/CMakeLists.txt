@@ -11,7 +11,8 @@ add_executable(clinic_tests
   version_test.cpp
   result_test.cpp
   types_test.cpp
-  person_test.cpp)
+  person_test.cpp
+  scheduling_test.cpp)
 target_link_libraries(clinic_tests PRIVATE clinic_core clinic_warnings Catch2::Catch2WithMain)
 
 list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
