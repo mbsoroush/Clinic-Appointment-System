@@ -27,6 +27,11 @@ struct DoctorLoad {
 [[nodiscard]] Result<std::string> patient_history_report(const ClinicData& data,
                                                          const Schedule& schedule,
                                                          const NationalId& patient);
+[[nodiscard]] Result<std::string> free_slots_report(const ClinicData& data,
+                                                    const Schedule& schedule,
+                                                    const NationalId& doctor,
+                                                    std::chrono::year_month_day day,
+                                                    std::chrono::minutes length);
 [[nodiscard]] std::string busiest_report(const ClinicData& data, const Schedule& schedule,
                                          std::size_t top);
 

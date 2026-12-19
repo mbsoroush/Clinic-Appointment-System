@@ -43,9 +43,15 @@ private:
 // no special member functions written, the compiler's versions are correct.
 class Patient final : public Person {
 public:
+    // Uses today's date (UTC, system clock) to reject birth dates in the future.
     [[nodiscard]] static Result<Patient> create(NationalId id, std::string_view name,
                                                 PhoneNumber phone,
                                                 std::chrono::year_month_day birth_date);
+    // Same, with "today" passed in, which keeps the check testable.
+    [[nodiscard]] static Result<Patient> create(NationalId id, std::string_view name,
+                                                PhoneNumber phone,
+                                                std::chrono::year_month_day birth_date,
+                                                std::chrono::year_month_day today);
 
     [[nodiscard]] std::chrono::year_month_day birth_date() const noexcept { return birth_date_; }
 

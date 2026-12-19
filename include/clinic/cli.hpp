@@ -49,6 +49,11 @@ struct DoctorDay {
 struct History {
     NationalId patient;
 };
+struct FreeSlots {
+    NationalId doctor;
+    std::chrono::year_month_day day;
+    std::chrono::minutes length;
+};
 struct Busiest {
     std::size_t top;
 };
@@ -56,7 +61,7 @@ struct Help {};
 struct Version {};
 
 using Command = std::variant<AddPatient, AddDoctor, Book, Cancel, Complete, DoctorDay, History,
-                             Busiest, Help, Version>;
+                             FreeSlots, Busiest, Help, Version>;
 
 // args exclude the program name, e.g. {"book", "1111111111", ...}.
 [[nodiscard]] Result<Command> parse_command(std::span<const std::string_view> args);

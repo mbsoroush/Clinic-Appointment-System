@@ -30,6 +30,7 @@ clinic add-patient 3333333333 "Test Patient" 5550100201 1990-05-17
 clinic book        1111111111 3333333333 2030-12-10T09:00 30
 clinic complete    1 "Routine check, all fine"
 clinic day         1111111111 2030-12-10
+clinic free-slots  1111111111 2030-12-10 30
 clinic history     3333333333
 clinic busiest
 ```
@@ -57,10 +58,14 @@ Data lives in `clinic-data.jsonl` in the current folder (override with
 | CLI | Arguments are parsed into a `std::variant` of typed command structs and run with `std::visit`. `run_cli` takes streams, so it is tested without launching a process. |
 | Dependencies | None besides Catch2 for tests. A tiny JSON reader/writer is included on purpose. |
 
+## License
+
+MIT, see `LICENSE`.
+
 ## Layout
 
 - `include/clinic/` public headers, `src/` implementation (including internal helpers)
-- `app/main.cpp` the executable, `tests/` Catch2 tests (51 test cases)
+- `app/main.cpp` the executable, `tests/` Catch2 tests (53 test cases)
 
 ## Limitations
 

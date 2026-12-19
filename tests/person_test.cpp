@@ -76,3 +76,13 @@ TEST_CASE("Derived people copy and move correctly (rule of zero)") {
     const Doctor moved = std::move(original);
     REQUIRE(moved.name() == "Test Doctor");
 }
+
+TEST_CASE("Patient::create rejects birth dates in the future") {
+    const auto today = ymd(2030, 6, 15);
+    REQUIRE(Patient::create(make_id(), "A", make_phone(), ymd(2030, 6, 15), today));
+    REQUIRE(Patient::create(make_id(), "A", make_phone(), ymd(2030, 6, 14), today));
+    auto tomorrow = Patient::create(make_id(), "A", make_phone(), ymd(2030, 6, 16), today);
+    REQUIRE_FALSE(tomorrow);
+    REQUIRE(tomorrow.error().message == "birth date is in the future");
+    REQUIRE_FALSE(Patient::create(make_id(), "A", make_phone(), ymd(2999, 1, 1)));
+}

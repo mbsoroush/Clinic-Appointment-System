@@ -88,6 +88,26 @@ Result<std::string> patient_history_report(const ClinicData& data, const Schedul
     return out.str();
 }
 
+Result<std::string> free_slots_report(const ClinicData& data, const Schedule& schedule,
+                                      const NationalId& doctor, std::chrono::year_month_day day,
+                                      std::chrono::minutes length) {
+    const Doctor* found = find_doctor(data, doctor);
+    if (found == nullptr) {
+        return Error{ErrorCode::NotFound, "unknown doctor"};
+    }
+    std::ostringstream out;
+    out << "Free " << length.count() << "-minute slots for " << found->name() << " on "
+        << detail::format_date(day) << '\n';
+    const auto slots = schedule.free_slots(doctor, day, length);
+    if (slots.empty()) {
+        out << "  no free slots\n";
+    }
+    for (const TimePoint start : slots) {
+        out << "  " << clock_time(start) << '-' << clock_time(start + length) << '\n';
+    }
+    return out.str();
+}
+
 std::string busiest_report(const ClinicData& data, const Schedule& schedule, std::size_t top) {
     std::ostringstream out;
     out << "Busiest doctors\n";

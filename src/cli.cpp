@@ -28,6 +28,7 @@ constexpr std::string_view kHelp =
     "  complete    <appointment-id> <note>\n"
     "  day         <doctor-id> <YYYY-MM-DD>\n"
     "  history     <patient-id>\n"
+    "  free-slots  <doctor-id> <YYYY-MM-DD> <minutes>\n"
     "  busiest     [top-n]\n"
     "  help | --version\n"
     "\n"
@@ -151,6 +152,25 @@ Result<Command> parse_history(Args a) {
         return patient.error();
     }
     return Command{History{std::move(patient).value()}};
+}
+
+Result<Command> parse_free_slots(Args a) {
+    if (a.size() != 3) {
+        return usage("free-slots needs: <doctor-id> <YYYY-MM-DD> <minutes>");
+    }
+    auto doctor = NationalId::create(a[0]);
+    const auto day = detail::parse_date(a[1]);
+    const auto minutes = detail::parse_int(a[2]);
+    if (!doctor) {
+        return doctor.error();
+    }
+    if (!day || !day->ok()) {
+        return usage("date must look like YYYY-MM-DD");
+    }
+    if (!minutes || *minutes < 1 || *minutes > Appointment::kMaxDuration.count()) {
+        return usage("minutes must be between 1 and 480");
+    }
+    return Command{FreeSlots{std::move(doctor).value(), *day, std::chrono::minutes{*minutes}}};
 }
 
 Result<Command> parse_busiest(Args a) {
@@ -292,6 +312,20 @@ public:
         return {};
     }
 
+    Result<void> operator()(const FreeSlots& c) {
+        auto session = open_session(repo_);
+        if (!session) {
+            return session.error();
+        }
+        auto report = free_slots_report(session.value().data, session.value().schedule, c.doctor,
+                                        c.day, c.length);
+        if (!report) {
+            return report.error();
+        }
+        out_ << report.value();
+        return {};
+    }
+
     Result<void> operator()(const Busiest& c) {
         auto session = open_session(repo_);
         if (!session) {
@@ -355,6 +389,9 @@ Result<Command> parse_command(Args args) {
     }
     if (name == "history") {
         return parse_history(rest);
+    }
+    if (name == "free-slots") {
+        return parse_free_slots(rest);
     }
     if (name == "busiest") {
         return parse_busiest(rest);

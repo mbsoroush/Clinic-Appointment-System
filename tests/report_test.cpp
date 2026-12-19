@@ -97,3 +97,17 @@ TEST_CASE("Reports fail clearly for unknown people") {
     REQUIRE(doctor.error().code == ErrorCode::NotFound);
     REQUIRE_FALSE(patient_history_report(f.data, f.schedule, nid("9999999999")));
 }
+
+TEST_CASE("free_slots_report lists the open slots") {
+    Fixture f;
+    REQUIRE(f.schedule.book(nid("1111111111"), nid("3333333333"), at(10, 9), 60min));
+    const auto text =
+        free_slots_report(f.data, f.schedule, nid("1111111111"), day(10), 120min).value();
+    REQUIRE(text.find("Free 120-minute slots for Doctor A on 2030-12-10") != std::string::npos);
+    REQUIRE(text.find("09:00-11:00") == std::string::npos);
+    REQUIRE(text.find("11:00-13:00") != std::string::npos);
+
+    const auto none = free_slots_report(f.data, f.schedule, nid("1111111111"), day(10), 480min);
+    REQUIRE(none.value().find("no free slots") != std::string::npos);
+    REQUIRE_FALSE(free_slots_report(f.data, f.schedule, nid("9999999999"), day(10), 30min));
+}

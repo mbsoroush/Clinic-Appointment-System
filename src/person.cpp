@@ -26,12 +26,23 @@ Patient::Patient(NationalId id, std::string name, PhoneNumber phone,
 
 Result<Patient> Patient::create(NationalId id, std::string_view name, PhoneNumber phone,
                                 std::chrono::year_month_day birth_date) {
+    const std::chrono::year_month_day today{
+        std::chrono::floor<std::chrono::days>(std::chrono::system_clock::now())};
+    return create(std::move(id), name, std::move(phone), birth_date, today);
+}
+
+Result<Patient> Patient::create(NationalId id, std::string_view name, PhoneNumber phone,
+                                std::chrono::year_month_day birth_date,
+                                std::chrono::year_month_day today) {
     auto clean_name = clean_text(name, "name");
     if (!clean_name) {
         return clean_name.error();
     }
     if (!birth_date.ok() || birth_date.year() < std::chrono::year{1900}) {
         return Error{ErrorCode::InvalidArgument, "birth date is not a valid date"};
+    }
+    if (birth_date > today) {
+        return Error{ErrorCode::InvalidArgument, "birth date is in the future"};
     }
     return Patient{std::move(id), std::move(clean_name).value(), std::move(phone), birth_date};
 }

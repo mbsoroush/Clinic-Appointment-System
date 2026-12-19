@@ -56,6 +56,9 @@ TEST_CASE("parse_command rejects bad command lines") {
         {"cancel", "0"},
         {"cancel", "abc"},
         {"day", "1111111111", "2030-13-40"},
+        {"free-slots", "1111111111", "2030-12-10"},
+        {"free-slots", "1111111111", "2030-12-10", "0"},
+        {"free-slots", "1111111111", "2030-12-10", "481"},
         {"busiest", "0"},
         {"busiest", "1", "2"},
         {"add-patient", "3333333333", "P", "abc", "1990-05-17"},
@@ -99,6 +102,12 @@ TEST_CASE("A full session through the command line") {
     const auto history = run(repo, {"history", "3333333333"});
     REQUIRE(history.code == 0);
     REQUIRE(contains(history.out, "All fine"));
+
+    const auto slots = run(repo, {"free-slots", "1111111111", "2030-12-10", "30"});
+    REQUIRE(slots.code == 0);
+    REQUIRE(contains(slots.out, "Free 30-minute slots for Test Doctor on 2030-12-10"));
+    REQUIRE_FALSE(contains(slots.out, "09:00-09:30"));
+    REQUIRE(contains(slots.out, "09:30-10:00"));
 
     const auto busiest = run(repo, {"busiest"});
     REQUIRE(busiest.code == 0);
