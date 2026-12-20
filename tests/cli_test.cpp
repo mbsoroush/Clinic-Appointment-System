@@ -16,11 +16,13 @@ struct Outcome {
     std::string err;
 };
 
-Outcome run(Repository& repo, std::initializer_list<std::string_view> words) {
+Outcome run(Repository& repo, std::initializer_list<std::string_view> words,
+            const std::string& input = "") {
     const std::vector<std::string_view> args{words};
+    std::istringstream in{input};
     std::ostringstream out;
     std::ostringstream err;
-    const int code = run_cli(args, repo, out, err);
+    const int code = run_cli(args, repo, in, out, err);
     return {code, out.str(), err.str()};
 }
 
@@ -140,4 +142,47 @@ TEST_CASE("Help, version and usage errors") {
     const auto usage = run(repo, {"book", "only-one-argument"});
     REQUIRE(usage.code == 2);
     REQUIRE(contains(usage.err, "Run 'clinic help'"));
+}
+
+TEST_CASE("split_command_line handles quotes and spacing") {
+    const auto words = split_command_line("  book 1  \"Dr. Test\" \"\"  x\ty ").value();
+    REQUIRE(words == std::vector<std::string>{"book", "1", "Dr. Test", "", "x", "y"});
+    REQUIRE(split_command_line("   ").value().empty());
+    REQUIRE(split_command_line("a\"b c\"d").value() == std::vector<std::string>{"ab cd"});
+    auto broken = split_command_line("say \"unfinished");
+    REQUIRE_FALSE(broken);
+    REQUIRE(broken.error().code == ErrorCode::ParseError);
+}
+
+TEST_CASE("Interactive shell runs commands until exit") {
+    InMemoryRepository repo;
+    const std::string input =
+        "add-doctor 1111111111 \"Dr. Test\" 5550100199 Cardiology\n"
+        "add-patient 3333333333 \"Patient One\" 5550100201 1990-05-17\n"
+        "\n"
+        "book 1111111111 3333333333 2030-12-10T09:00 30\n"
+        "book 1111111111 3333333333 2030-12-10T09:15 30\n"
+        "nonsense\n"
+        "shell\n"
+        "say \"unfinished\n"
+        "exit\n"
+        "busiest\n";
+    const auto outcome = run(repo, {"shell"}, input);
+    REQUIRE(outcome.code == 0);
+    REQUIRE(contains(outcome.out, "interactive mode"));
+    REQUIRE(contains(outcome.out, "clinic> "));
+    REQUIRE(contains(outcome.out, "Booked appointment #1"));
+    REQUIRE(contains(outcome.err, "doctor already has an appointment"));
+    REQUIRE(contains(outcome.err, "unknown command 'nonsense'"));
+    REQUIRE(contains(outcome.err, "already in interactive mode"));
+    REQUIRE(contains(outcome.err, "unterminated quote"));
+    REQUIRE_FALSE(contains(outcome.out, "Busiest doctors"));
+    REQUIRE(repo.load().value().appointments.size() == 1);
+}
+
+TEST_CASE("Interactive shell ends at end of input") {
+    InMemoryRepository repo;
+    const auto outcome = run(repo, {"shell"}, "help\n");
+    REQUIRE(outcome.code == 0);
+    REQUIRE(contains(outcome.out, "Usage: clinic"));
 }

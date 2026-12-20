@@ -6,6 +6,7 @@
 #include <string>
 #include <string_view>
 #include <variant>
+#include <vector>
 
 #include "clinic/appointment.hpp"
 #include "clinic/national_id.hpp"
@@ -57,18 +58,24 @@ struct FreeSlots {
 struct Busiest {
     std::size_t top;
 };
+struct Shell {};
 struct Help {};
 struct Version {};
 
 using Command = std::variant<AddPatient, AddDoctor, Book, Cancel, Complete, DoctorDay, History,
-                             FreeSlots, Busiest, Help, Version>;
+                             FreeSlots, Busiest, Shell, Help, Version>;
 
 // args exclude the program name, e.g. {"book", "1111111111", ...}.
 [[nodiscard]] Result<Command> parse_command(std::span<const std::string_view> args);
 
+// Splits a typed line into words. Double quotes group words ("Dr. Test"), and an empty
+// pair of quotes gives an empty word. An unterminated quote is an error.
+[[nodiscard]] Result<std::vector<std::string>> split_command_line(std::string_view line);
+
 // Runs one command against a repository. Returns 0 on success, 1 when the command
 // failed (e.g. a booking conflict) and 2 when the command line itself was wrong.
-int run_cli(std::span<const std::string_view> args, Repository& repo, std::ostream& out,
-            std::ostream& err);
+// The `shell` command reads further commands from `in` until "exit" or end of input.
+int run_cli(std::span<const std::string_view> args, Repository& repo, std::istream& in,
+            std::ostream& out, std::ostream& err);
 
 }  // namespace clinic

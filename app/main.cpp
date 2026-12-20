@@ -19,5 +19,5 @@ int main(int argc, char** argv) {
     }
 
     clinic::FileRepository repository{data_file};
-    return clinic::run_cli(args, repository, std::cout, std::cerr);
+    return clinic::run_cli(args, repository, std::cin, std::cout, std::cerr);
 }

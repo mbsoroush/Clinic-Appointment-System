@@ -1,5 +1,6 @@
 #include "clinic/cli.hpp"
 
+#include <istream>
 #include <ostream>
 
 #include "clinic/report.hpp"
@@ -30,6 +31,7 @@ constexpr std::string_view kHelp =
     "  history     <patient-id>\n"
     "  free-slots  <doctor-id> <YYYY-MM-DD> <minutes>\n"
     "  busiest     [top-n]\n"
+    "  shell       interactive mode: same commands, type 'exit' to quit\n"
     "  help | --version\n"
     "\n"
     "Times are UTC. The data file defaults to clinic-data.jsonl in the current folder.\n";
@@ -211,7 +213,8 @@ Result<Session> open_session(const Repository& repo) {
 // One visitor, one overload per command: std::visit picks the right one at runtime.
 class Executor {
 public:
-    Executor(Repository& repo, std::ostream& out) : repo_(repo), out_(out) {}
+    Executor(Repository& repo, std::istream& in, std::ostream& out, std::ostream& err)
+        : repo_(repo), in_(in), out_(out), err_(err) {}
 
     Result<void> operator()(const AddPatient& c) {
         auto patient = Patient::create(c.id, c.name, c.phone, c.birth_date);
@@ -335,6 +338,38 @@ public:
         return {};
     }
 
+    Result<void> operator()(const Shell&) {
+        out_ << "Clinic-Appointment-System " << version()
+             << " interactive mode. Type 'help' for commands, 'exit' to quit.\n";
+        std::string line;
+        while (true) {
+            out_ << "clinic> " << std::flush;
+            if (!std::getline(in_, line)) {
+                out_ << '\n';
+                break;
+            }
+            auto words = split_command_line(line);
+            if (!words) {
+                err_ << "error: " << words.error().message << '\n';
+                continue;
+            }
+            if (words.value().empty()) {
+                continue;
+            }
+            const std::string& first = words.value().front();
+            if (first == "exit" || first == "quit") {
+                break;
+            }
+            if (first == "shell") {
+                err_ << "error: already in interactive mode\n";
+                continue;
+            }
+            const std::vector<std::string_view> args(words.value().begin(), words.value().end());
+            run_cli(args, repo_, in_, out_, err_);  // errors are printed, the session goes on
+        }
+        return {};
+    }
+
     Result<void> operator()(const Help&) {
         out_ << kHelp;
         return {};
@@ -358,7 +393,9 @@ private:
     }
 
     Repository& repo_;
+    std::istream& in_;
     std::ostream& out_;
+    std::ostream& err_;
 };
 
 }  // namespace
@@ -396,6 +433,9 @@ Result<Command> parse_command(Args args) {
     if (name == "busiest") {
         return parse_busiest(rest);
     }
+    if (name == "shell") {
+        return Command{Shell{}};
+    }
     if (name == "help" || name == "--help" || name == "-h") {
         return Command{Help{}};
     }
@@ -405,13 +445,48 @@ Result<Command> parse_command(Args args) {
     return usage("unknown command '" + std::string{name} + "'");
 }
 
-int run_cli(Args args, Repository& repo, std::ostream& out, std::ostream& err) {
+Result<std::vector<std::string>> split_command_line(std::string_view line) {
+    std::vector<std::string> words;
+    std::string current;
+    bool in_word = false;
+    bool in_quotes = false;
+    for (const char ch : line) {
+        if (in_quotes) {
+            if (ch == '"') {
+                in_quotes = false;
+            } else {
+                current.push_back(ch);
+            }
+        } else if (ch == '"') {
+            in_quotes = true;
+            in_word = true;
+        } else if (ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n') {
+            if (in_word) {
+                words.push_back(std::move(current));
+                current.clear();
+                in_word = false;
+            }
+        } else {
+            current.push_back(ch);
+            in_word = true;
+        }
+    }
+    if (in_quotes) {
+        return Error{ErrorCode::ParseError, "unterminated quote"};
+    }
+    if (in_word) {
+        words.push_back(std::move(current));
+    }
+    return words;
+}
+
+int run_cli(Args args, Repository& repo, std::istream& in, std::ostream& out, std::ostream& err) {
     auto command = parse_command(args);
     if (!command) {
         err << "error: " << command.error().message << "\nRun 'clinic help' for usage.\n";
         return 2;
     }
-    Executor executor{repo, out};
+    Executor executor{repo, in, out, err};
     const Result<void> result = std::visit(executor, command.value());
     if (!result) {
         err << "error: " << result.error().message << '\n';
