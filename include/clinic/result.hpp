@@ -9,8 +9,10 @@ namespace clinic {
 
 enum class ErrorCode { InvalidArgument, NotFound, Conflict, IoError, ParseError };
 
+// False positive of the analyzer: it does not track which std::variant member is active.
+// NOLINTNEXTLINE(clang-analyzer-core.uninitialized.Assign)
 struct Error {
-    ErrorCode code;
+    ErrorCode code{ErrorCode::InvalidArgument};
     std::string message;
 
     friend bool operator==(const Error&, const Error&) = default;
@@ -52,6 +54,8 @@ public:
 
     [[nodiscard]] bool has_value() const noexcept { return !error_.has_value(); }
     explicit operator bool() const noexcept { return has_value(); }
+    // value() throws std::bad_optional_access if there is no error: check first.
+    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
     [[nodiscard]] const Error& error() const { return error_.value(); }
 
 private:

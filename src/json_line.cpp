@@ -8,7 +8,7 @@ namespace clinic::detail {
 namespace {
 
 void append_escaped(std::string& out, std::string_view text) {
-    constexpr char kHex[] = "0123456789abcdef";
+    constexpr std::string_view kHex = "0123456789abcdef";
     out.push_back('"');
     for (const char ch : text) {
         const auto code = static_cast<unsigned char>(ch);
@@ -68,30 +68,8 @@ public:
         if (!consume('}')) {
             while (true) {
                 skip_whitespace();
-                auto key = parse_string();
-                if (!key) {
-                    return key.error();
-                }
-                skip_whitespace();
-                if (!consume(':')) {
-                    return fail("expected ':'");
-                }
-                skip_whitespace();
-                if (object.contains(key.value())) {
-                    return fail("duplicate key '" + key.value() + "'");
-                }
-                if (peek() == '"') {
-                    auto value = parse_string();
-                    if (!value) {
-                        return value.error();
-                    }
-                    object.add_string(std::move(key).value(), std::move(value).value());
-                } else {
-                    auto value = parse_integer();
-                    if (!value) {
-                        return value.error();
-                    }
-                    object.add_int(std::move(key).value(), value.value());
+                if (auto member = parse_member(object); !member) {
+                    return member.error();
                 }
                 skip_whitespace();
                 if (consume(',')) {
@@ -111,6 +89,36 @@ public:
     }
 
 private:
+    // Parses `"key": value` and adds it to the object.
+    Result<void> parse_member(JsonObject& object) {
+        auto key = parse_string();
+        if (!key) {
+            return key.error();
+        }
+        skip_whitespace();
+        if (!consume(':')) {
+            return fail("expected ':'");
+        }
+        skip_whitespace();
+        if (object.contains(key.value())) {
+            return fail("duplicate key '" + key.value() + "'");
+        }
+        if (peek() == '"') {
+            auto value = parse_string();
+            if (!value) {
+                return value.error();
+            }
+            object.add_string(std::move(key).value(), std::move(value).value());
+        } else {
+            auto value = parse_integer();
+            if (!value) {
+                return value.error();
+            }
+            object.add_int(std::move(key).value(), value.value());
+        }
+        return {};
+    }
+
     [[nodiscard]] char peek() const { return pos_ < text_.size() ? text_[pos_] : '\0'; }
 
     bool consume(char expected) {

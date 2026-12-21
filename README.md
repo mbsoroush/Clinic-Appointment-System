@@ -22,10 +22,11 @@ Clang with libc++ on Linux). The first configure downloads Catch2 for the tests.
 ```bash
 cmake -S . -B build
 cmake --build build
-ctest --test-dir build --output-on-failure   # 56 test cases
+ctest --test-dir build --output-on-failure   # 63 test cases
 ./build/clinic shell                         # interactive mode
 ```
 
+`cmake --preset dev` and `cmake --preset release` do the same with ready-made settings (see Development).
 The data is saved in `clinic-data.jsonl` in the current folder (use `--data FILE` to choose another file).
 
 ## Demo
@@ -94,15 +95,29 @@ Exit codes: 0 success, 1 the command failed (for example a booking conflict), 2 
 
 ## Development
 
-Builds use `-Wall -Wextra -Wpedantic -Werror` (and more) plus AddressSanitizer and UBSan. Turn the sanitizers off
-with `-DCLINIC_SANITIZE=OFF`, and use `-DCMAKE_BUILD_TYPE=Release` for an optimized build.
+Builds use `-Wall -Wextra -Wpedantic -Werror` (and more) plus AddressSanitizer and UBSan.
+`CMakePresets.json` has two ready-made setups:
+
+```bash
+cmake --preset dev && cmake --build --preset dev && ctest --preset dev           # Debug, sanitizers, in build-dev/
+cmake --preset release && cmake --build --preset release && ctest --preset release   # optimized, in build-release/
+```
+
+The tests include **randomized ones**: thousands of generated bookings, cancellations, completions, saves, loads,
+command-line sequences and deliberately corrupted data files, checked against a brute-force oracle and simple
+invariants (no double booking, nothing outside working hours, a saved file loads back unchanged). The seeds are fixed,
+so a failure can be reproduced.
+
+Static analysis is optional: `clang-tidy -p build-dev src/*.cpp app/main.cpp` (settings in `.clang-tidy`;
+`pip install clang-tidy` if you do not have it).
 
 ```
 include/clinic/  public headers: Result, strong types, Person, Appointment, Schedule, Repository, reports, CLI
 src/             implementation and internal helpers (JSON lines, text and date formatting)
 app/             the executable (main.cpp)
-tests/           Catch2 tests (56 test cases)
+tests/           Catch2 tests (63 test cases, some randomized)
 cmake/           compiler warning settings
+CMakePresets.json, .clang-tidy   build presets and static-analysis settings
 docs/            screenshots used in this README
 ```
 

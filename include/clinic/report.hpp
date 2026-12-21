@@ -11,7 +11,7 @@ namespace clinic {
 
 struct DoctorLoad {
     NationalId doctor;
-    std::size_t appointments;
+    std::size_t appointments{};
 };
 
 // Doctors ranked by non-cancelled appointments (ties: lower national id first).

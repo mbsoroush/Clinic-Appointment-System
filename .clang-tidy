@@ -1,0 +1,33 @@
+# Run on demand: clang-tidy -p build-dev src/*.cpp app/main.cpp
+# (needs build-dev/compile_commands.json, which `cmake --preset dev` creates).
+#
+# Switched off because they are style noise for this project:
+#   modernize-use-trailing-return-type, readability-identifier-length, magic numbers,
+#   misc-include-cleaner, misc-const-correctness, performance-enum-size,
+#   readability-named-parameter (unnamed unused parameters are idiomatic C++),
+#   bugprone-easily-swappable-parameters, cppcoreguidelines-pro-bounds-pointer-arithmetic
+#   (std::from_chars needs a pointer range), avoid-const-or-ref-data-members
+#   (the CLI executor holds references on purpose).
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  clang-analyzer-*,
+  cppcoreguidelines-*,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-avoid-const-or-ref-data-members,
+  -cppcoreguidelines-pro-bounds-pointer-arithmetic,
+  misc-*,
+  -misc-include-cleaner,
+  -misc-const-correctness,
+  modernize-*,
+  -modernize-use-trailing-return-type,
+  performance-*,
+  -performance-enum-size,
+  portability-*,
+  readability-*,
+  -readability-identifier-length,
+  -readability-magic-numbers,
+  -readability-named-parameter
+HeaderFilterRegex: '.*/(include/clinic|src)/.*'
+WarningsAsErrors: ''

@@ -194,6 +194,8 @@ public:
     }
     TempFileGuard(const TempFileGuard&) = delete;
     TempFileGuard& operator=(const TempFileGuard&) = delete;
+    TempFileGuard(TempFileGuard&&) = delete;
+    TempFileGuard& operator=(TempFileGuard&&) = delete;
 
     void release() noexcept { armed_ = false; }
 
@@ -201,6 +203,44 @@ private:
     std::filesystem::path path_;
     bool armed_ = true;
 };
+
+template <typename T>
+Result<void> add_record(std::vector<T>& into, Result<T> decoded) {
+    if (!decoded) {
+        return decoded.error();
+    }
+    into.push_back(std::move(decoded).value());
+    return {};
+}
+
+// Handles one record line. The first record must be the header.
+Result<void> read_record(const JsonObject& record, bool& seen_header, ClinicData& data) {
+    auto type = record.get_string("type");
+    if (!type) {
+        return type.error();
+    }
+    if (!seen_header) {
+        auto version = record.get_int("format");
+        if (type.value() != "header" || !version) {
+            return Error{ErrorCode::ParseError, "missing header record"};
+        }
+        if (version.value() != kFormatVersion) {
+            return Error{ErrorCode::ParseError, "unsupported file format version"};
+        }
+        seen_header = true;
+        return {};
+    }
+    if (type.value() == "patient") {
+        return add_record(data.patients, decode_patient(record));
+    }
+    if (type.value() == "doctor") {
+        return add_record(data.doctors, decode_doctor(record));
+    }
+    if (type.value() == "appointment") {
+        return add_record(data.appointments, decode_appointment(record));
+    }
+    return Error{ErrorCode::ParseError, "unknown record type"};
+}
 
 }  // namespace
 
@@ -230,40 +270,8 @@ Result<ClinicData> FileRepository::load() const {
         if (!record) {
             return at_line(line_number, record.error());
         }
-        auto type = record.value().get_string("type");
-        if (!type) {
-            return at_line(line_number, type.error());
-        }
-        if (!seen_header) {
-            auto version = record.value().get_int("format");
-            if (type.value() != "header" || !version) {
-                return at_line(line_number, Error{ErrorCode::ParseError, "missing header record"});
-            }
-            if (version.value() != kFormatVersion) {
-                return at_line(line_number,
-                               Error{ErrorCode::ParseError, "unsupported file format version"});
-            }
-            seen_header = true;
-        } else if (type.value() == "patient") {
-            auto patient = decode_patient(record.value());
-            if (!patient) {
-                return at_line(line_number, patient.error());
-            }
-            data.patients.push_back(std::move(patient).value());
-        } else if (type.value() == "doctor") {
-            auto doctor = decode_doctor(record.value());
-            if (!doctor) {
-                return at_line(line_number, doctor.error());
-            }
-            data.doctors.push_back(std::move(doctor).value());
-        } else if (type.value() == "appointment") {
-            auto appointment = decode_appointment(record.value());
-            if (!appointment) {
-                return at_line(line_number, appointment.error());
-            }
-            data.appointments.push_back(std::move(appointment).value());
-        } else {
-            return at_line(line_number, Error{ErrorCode::ParseError, "unknown record type"});
+        if (auto read = read_record(record.value(), seen_header, data); !read) {
+            return at_line(line_number, read.error());
         }
     }
     if (in.bad()) {

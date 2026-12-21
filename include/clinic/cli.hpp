@@ -22,7 +22,7 @@ struct AddPatient {
     NationalId id;
     std::string name;
     PhoneNumber phone;
-    std::chrono::year_month_day birth_date;
+    std::chrono::year_month_day birth_date{};
 };
 struct AddDoctor {
     NationalId id;
@@ -45,14 +45,14 @@ struct Complete {
 };
 struct DoctorDay {
     NationalId doctor;
-    std::chrono::year_month_day day;
+    std::chrono::year_month_day day{};
 };
 struct History {
     NationalId patient;
 };
 struct FreeSlots {
     NationalId doctor;
-    std::chrono::year_month_day day;
+    std::chrono::year_month_day day{};
     std::chrono::minutes length;
 };
 struct Busiest {
