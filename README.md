@@ -121,6 +121,17 @@ CMakePresets.json, .clang-tidy   build presets and static-analysis settings
 docs/            screenshots used in this README
 ```
 
+## History
+
+This repository was created in October 2024 for a single-file console program, a Doctor-Patient Management System.
+In December 2026 it was rewritten from scratch as Clinic-Appointment-System. The early commits belong to the original
+version; the rewrite starts on 18 December 2026 with "Add domain model".
+
+The original was one `main()` with a menu loop and no tests. Among its known problems: unchecked `cin >> char[]` input
+could overflow a buffer, editing a doctor who did not exist silently created one, doctors and patients shared one id
+space so records could overwrite each other, and appointments were not linked to doctors. The rewrite replaces it with
+validated types, conflict-free scheduling, safe atomic storage, and tests.
+
 ## License
 
 This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
