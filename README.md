@@ -126,6 +126,7 @@ docs/            screenshots used in this README
 This repository was created in October 2024 for a single-file console program, a Doctor-Patient Management System.
 In December 2026 it was rewritten from scratch as Clinic-Appointment-System. The early commits belong to the original
 version; the rewrite starts on 18 December 2026 with "Add domain model".
+[See everything that changed in the rewrite](https://github.com/mbsoroush/Clinic-Appointment-System/compare/rewrite-start...main).
 
 The original was one `main()` with a menu loop and no tests. Among its known problems: unchecked `cin >> char[]` input
 could overflow a buffer, editing a doctor who did not exist silently created one, doctors and patients shared one id
